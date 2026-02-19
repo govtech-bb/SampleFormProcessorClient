@@ -51,7 +51,8 @@ If a form exists with the given name, we will receive a payload as follows:
         "id": "idOfTheForm",
         "title": "Title of the form",
         "description": "Form description",
-        "fields": [] | {},
+        "fields": [],
+        "type": "multi|single"
         "confirmation": {
             "title": "Title to show on confirmation page",
             "description": "Additional content to show as a subheading",
@@ -62,7 +63,7 @@ If a form exists with the given name, we will receive a payload as follows:
 }
 ```
 
-Fields may either be a list of objects (if the form is only a single page), or an object, where each key is the id of the page, containing a nested object.
+The type property determines whether the form is a multipage form, or a single page form.
 
 Single pages are structured as:
 
@@ -81,8 +82,8 @@ Whereas, multi-pages are structured as:
 ```json
 {
     ...,
-    "fields": {
-        "{{pageID}}": {
+    "fields": [
+        {
             "id": "ID of the page"
             "title": "Title of the page",
             "description": "Subheading of the page",
@@ -91,7 +92,7 @@ Whereas, multi-pages are structured as:
                 field2
             ]
         }
-    }
+    ]
 }
 ```
 
@@ -106,7 +107,7 @@ There are two types of forms that the builder should be able to handle.
 - Single page
 - Multi page
 
-Single page forms are identified by the `fields` property being a list, whereas multi page forms are identified by the `fields` property being an object.
+Single page forms are identified by the `type` property being 'single', whereas multipage forms are identified by the `type` property being 'multi'.
 
 Multi Page forms should not actually be paginated, but each "page" should be separated by an `<hr/>`, so there is distinction between each section. Each page should have a title, and a subtitle, obtained from the "title", and "description", fields as explained above.
 
@@ -136,3 +137,15 @@ Each field has the following object structure:
 ```
 
 Note, most values will be optional, so they may not be present, so they should be treated as such.
+
+#### Handling Options
+
+Options come in the following format:
+
+```json
+{
+    "options": [
+        {"label": "My Label", "value": "My Value"}
+    ]
+}
+```
