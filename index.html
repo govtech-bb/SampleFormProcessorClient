@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sample Form Processor Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+        }
+        section {
+            margin-bottom: 30px;
+        }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            width: 300px;
+            box-sizing: border-box;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        #errorMessage {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #fee;
+            border: 1px solid #fcc;
+            border-radius: 4px;
+            display: none;
+        }
+        hr {
+            border: none;
+            border-top: 1px solid #eee;
+            margin: 30px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Sample Form Processor Client</h1>
+    <p>A simple website to fetch and render forms from a schema.</p>
+    
+    <hr>
+    
+    <section>
+        <h2>Fetch a Form</h2>
+        <p>Enter a form ID to fetch the form schema and generate the HTML form.</p>
+        <p>This will ask you to download the form, and the confirmation page. Allow the downloads, and save the file in the forms directory.</p>
+        <div>
+            <input type="text" id="formIdInput" placeholder="Enter form ID (e.g., registrationForm)">
+            <button onclick="fetchForm(document.getElementById('formIdInput').value)">Fetch Form</button>
+        </div>
+        <div id="errorMessage"></div>
+    </section>
+    
+    <hr>
+    
+    <section>
+        <h2>Available Forms</h2>
+        <p>Forms that have been fetched will appear below. Click to view.</p>
+        <div id="formsList"></div>
+    </section>
+    
+    <hr>
+    
+    <footer style="text-align: center; color: #999; font-size: 14px;">
+        <p>Sample Form Processor Client - Built with Vanilla HTML, CSS, and JS</p>
+    </footer>
+    
+    <!-- Load scripts -->
+    <script src="scripts/formBuilder.js"></script>
+    <script src="scripts/fetcher.js"></script>
+    <script src="scripts/infoForm.js"></script>
+    <script>
+        // Initialize forms list on page load
+        document.addEventListener('DOMContentLoaded', initFormsDisplay);
+        
+        // Allow pressing Enter in the input field to fetch
+        document.getElementById('formIdInput').addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                fetchForm(this.value);
+            }
+        });
+    </script>
+</body>
+</html>
