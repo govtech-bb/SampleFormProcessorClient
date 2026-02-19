@@ -9,7 +9,7 @@ function buildTextField(field) {
     const required = field.validation?.required ? 'required' : '';
     const disabled = field.ui?.disabled ? 'disabled' : '';
     const label = field.content?.label || '';
-    
+
     return `
         <div style="margin-bottom: 15px;">
             <label for="${field.id}" style="display: block; margin-bottom: 5px; font-weight: bold;">
@@ -25,7 +25,7 @@ function buildEmailField(field) {
     const required = field.validation?.required ? 'required' : '';
     const disabled = field.ui?.disabled ? 'disabled' : '';
     const label = field.content?.label || '';
-    
+
     return `
         <div style="margin-bottom: 15px;">
             <label for="${field.id}" style="display: block; margin-bottom: 5px; font-weight: bold;">
@@ -41,7 +41,7 @@ function buildFileField(field) {
     const required = field.validation?.required ? 'required' : '';
     const disabled = field.ui?.disabled ? 'disabled' : '';
     const label = field.content?.label || '';
-    
+
     return `
         <div style="margin-bottom: 15px;">
             <label for="${field.id}" style="display: block; margin-bottom: 5px; font-weight: bold;">
@@ -57,7 +57,7 @@ function buildNumberField(field) {
     const required = field.validation?.required ? 'required' : '';
     const disabled = field.ui?.disabled ? 'disabled' : '';
     const label = field.content?.label || '';
-    
+
     return `
         <div style="margin-bottom: 15px;">
             <label for="${field.id}" style="display: block; margin-bottom: 5px; font-weight: bold;">
@@ -73,7 +73,7 @@ function buildDateField(field) {
     const required = field.validation?.required ? 'required' : '';
     const disabled = field.ui?.disabled ? 'disabled' : '';
     const label = field.content?.label || '';
-    
+
     return `
         <div style="margin-bottom: 15px;">
             <label for="${field.id}" style="display: block; margin-bottom: 5px; font-weight: bold;">
@@ -90,12 +90,12 @@ function buildSelectField(field) {
     const disabled = field.ui?.disabled ? 'disabled' : '';
     const label = field.content?.label || '';
     const options = field.content?.options || [];
-    
-    let optionsHtml = '<option value="">-- Select an option --</option>';
+
+    let optionsHtml = '';
     for (const option of options) {
         optionsHtml += `<option value="${option.value}">${option.label}</option>`;
     }
-    
+
     return `
         <div style="margin-bottom: 15px;">
             <label for="${field.id}" style="display: block; margin-bottom: 5px; font-weight: bold;">
@@ -114,7 +114,7 @@ function buildRadioField(field) {
     const disabled = field.ui?.disabled ? 'disabled' : '';
     const label = field.content?.label || '';
     const options = field.content?.options || [];
-    
+
     let radioButtonsHtml = '';
     for (const option of options) {
         radioButtonsHtml += `
@@ -125,7 +125,7 @@ function buildRadioField(field) {
             </label>
         `;
     }
-    
+
     return `
         <div style="margin-bottom: 15px;">
             <label style="display: block; margin-bottom: 5px; font-weight: bold;">
@@ -138,10 +138,39 @@ function buildRadioField(field) {
     `;
 }
 
+function buildCheckboxField(field) {
+    const required = field.validation?.required ? 'required' : '';
+    const disabled = field.ui?.disabled ? 'disabled' : '';
+    const label = field.content?.label || '';
+    const options = field.content?.options || [];
+
+    let checkboxesHtml = '';
+    for (const option of options) {
+        checkboxesHtml += `
+            <label style="display: inline-flex; align-items: center; margin-right: 15px; margin-bottom: 5px;">
+                <input type="checkbox" name="${field.id}" value="${option.value}" ${required} ${disabled}
+                    style="margin-right: 5px;">
+                ${option.label}
+            </label>
+        `;
+    }
+
+    return `
+        <div style="margin-bottom: 15px;">
+            <label style="display: block; margin-bottom: 5px; font-weight: bold;">
+                ${label}${field.validation?.required ? ' <span style="color: red;">*</span>' : ''}
+            </label>
+            <div style="margin-top: 5px;">
+                ${checkboxesHtml}
+            </div>
+        </div>
+    `;
+}
+
 // Build a single field - routes to appropriate builder
 function buildField(field) {
     const htmlType = field.htmlType || 'text';
-    
+
     switch (htmlType) {
         case 'text':
             return buildTextField(field);
@@ -157,6 +186,8 @@ function buildField(field) {
             return buildSelectField(field);
         case 'radio':
             return buildRadioField(field);
+        case 'checkbox':
+            return buildCheckboxField(field);
         default:
             return buildTextField(field);
     }
@@ -178,13 +209,13 @@ function buildSubmitButton(formId) {
 function buildSinglePageForm(schema) {
     let fieldsHtml = '';
     const fields = schema.fields || [];
-    
+
     for (const field of fields) {
         fieldsHtml += buildField(field);
     }
-    
+
     fieldsHtml += buildSubmitButton(schema.id);
-    
+
     return fieldsHtml;
 }
 
@@ -192,10 +223,10 @@ function buildSinglePageForm(schema) {
 function buildMultiPageForm(schema) {
     let fieldsHtml = '';
     const pages = schema.fields || [];
-    
+
     for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
-        
+
         // Add page header
         fieldsHtml += `
             <div style="margin-bottom: 20px;">
@@ -203,28 +234,28 @@ function buildMultiPageForm(schema) {
                 ${page.description ? `<p style="color: #666; margin-bottom: 15px;">${page.description}</p>` : ''}
             </div>
         `;
-        
+
         // Add fields for this page
         const pageFields = page.fields || [];
         for (const field of pageFields) {
             fieldsHtml += buildField(field);
         }
-        
+
         // Add separator between pages (but not after the last page)
         if (i < pages.length - 1) {
             fieldsHtml += '<hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">';
         }
     }
-    
+
     fieldsHtml += buildSubmitButton(schema.id);
-    
+
     return fieldsHtml;
 }
 
 // Main form builder - routes to single/multi
 function buildForm(schema) {
     const type = schema.type || 'single';
-    
+
     if (type === 'multi') {
         return buildMultiPageForm(schema);
     } else {
@@ -235,7 +266,7 @@ function buildForm(schema) {
 // Generate full form page HTML
 function generateFormPage(formId, schema) {
     const formContent = buildForm(schema);
-    
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -279,10 +310,10 @@ function generateConfirmationPage(formId, confirmation) {
     const title = confirmation?.title || 'Thank You';
     const description = confirmation?.description || '';
     const content = confirmation?.content || 'Your form has been submitted successfully.';
-    
+
     // Replace \n with <br>
     const formattedContent = content.replace(/\\n/g, '<br>');
-    
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -340,6 +371,7 @@ window.FormBuilder = {
     buildDateField,
     buildSelectField,
     buildRadioField,
+    buildCheckboxField,
     buildSinglePageForm,
     buildMultiPageForm,
     buildSubmitButton,
