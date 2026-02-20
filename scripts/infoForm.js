@@ -51,7 +51,15 @@ function initFormsDisplay() {
     renderFormsList(forms);
 }
 
+// Clear all stored forms from localStorage
+function clearForms() {
+    localStorage.removeItem('formsManifest');
+    renderFormsList([]);
+    console.log('Forms manifest cleared from localStorage');
+}
+
 // Export functions globally
 window.loadFormsList = loadFormsList;
 window.renderFormsList = renderFormsList;
 window.initFormsDisplay = initFormsDisplay;
+window.clearForms = clearForms;
