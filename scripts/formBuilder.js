@@ -219,16 +219,40 @@ function buildSinglePageForm(schema) {
     return fieldsHtml;
 }
 
-// Build multi page form
+// Build multi page form with pagination
 function buildMultiPageForm(schema) {
-    let fieldsHtml = '';
     const pages = schema.fields || [];
+    const formId = schema.id;
+    let html = '';
 
+    // Add pagination controls at the top
+    html += `
+        <div id="pagination-controls" style="margin-bottom: 20px; padding: 15px; background-color: #f8f9fa; border-radius: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <button type="button" id="prevBtn" onclick="changePage(-1)" disabled
+                    style="padding: 8px 16px; background-color: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Previous
+                </button>
+                <span id="pageIndicator" style="font-weight: bold; color: #333;">
+                    Page 1 of ${pages.length}
+                </span>
+                <button type="button" id="nextBtn" onclick="changePage(1)"
+                    style="padding: 8px 16px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                    Next
+                </button>
+            </div>
+        </div>
+    `;
+
+    // Build each page as a separate container
     for (let i = 0; i < pages.length; i++) {
         const page = pages[i];
-
+        const isActive = i === 0 ? '' : ' style="display: none;"';
+        
+        html += `<div id="page-${i}" class="form-page" data-page="${i}"${isActive}>`;
+        
         // Add page header
-        fieldsHtml += `
+        html += `
             <div style="margin-bottom: 20px;">
                 <h2 style="margin-bottom: 5px;">${page.title || ''}</h2>
                 ${page.description ? `<p style="color: #666; margin-bottom: 15px;">${page.description}</p>` : ''}
@@ -238,18 +262,150 @@ function buildMultiPageForm(schema) {
         // Add fields for this page
         const pageFields = page.fields || [];
         for (const field of pageFields) {
-            fieldsHtml += buildField(field);
+            html += buildField(field);
         }
 
-        // Add separator between pages (but not after the last page)
-        if (i < pages.length - 1) {
-            fieldsHtml += '<hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">';
-        }
+        html += '</div>';
     }
 
-    fieldsHtml += buildSubmitButton(schema.id);
+    // Add hidden submit button (will be shown on last page)
+    html += `
+        <div id="submitContainer" style="display: none; margin-top: 20px;">
+            <button type="button" onclick="submitForm()"
+                style="padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px;">
+                Submit
+            </button>
+        </div>
+    `;
 
-    return fieldsHtml;
+    // Add pagination JavaScript
+    html += `
+        <script>
+            // Store form data in sessionStorage
+            const FORM_ID = '${formId}';
+            const TOTAL_PAGES = ${pages.length};
+            let currentPage = 0;
+
+            // Initialize on page load
+            document.addEventListener('DOMContentLoaded', function() {
+                restoreFormData();
+            });
+
+            function changePage(direction) {
+                const newPage = currentPage + direction;
+                
+                if (newPage >= 0 && newPage < TOTAL_PAGES) {
+                    // Save current page data before switching
+                    saveFormData();
+                    
+                    // Hide current page
+                    document.getElementById('page-' + currentPage).style.display = 'none';
+                    
+                    // Show new page
+                    currentPage = newPage;
+                    document.getElementById('page-' + currentPage).style.display = 'block';
+                    
+                    updatePaginationControls();
+                    restoreFormData();
+                }
+            }
+
+            function updatePaginationControls() {
+                // Update page indicator
+                document.getElementById('pageIndicator').textContent = 
+                    'Page ' + (currentPage + 1) + ' of ' + TOTAL_PAGES;
+                
+                // Update buttons
+                document.getElementById('prevBtn').disabled = (currentPage === 0);
+                
+                const nextBtn = document.getElementById('nextBtn');
+                const submitContainer = document.getElementById('submitContainer');
+                
+                if (currentPage === TOTAL_PAGES - 1) {
+                    // Last page - show submit, hide next
+                    nextBtn.style.display = 'none';
+                    submitContainer.style.display = 'block';
+                } else {
+                    // Not last page - show next, hide submit
+                    nextBtn.style.display = 'inline-block';
+                    submitContainer.style.display = 'none';
+                }
+            }
+
+            function saveFormData() {
+                const form = document.getElementById(FORM_ID);
+                if (!form) return;
+                
+                const formData = new FormData(form);
+                const data = {};
+                
+                for (let [key, value] of formData.entries()) {
+                    // Handle multiple checkboxes with same name
+                    if (data[key]) {
+                        if (Array.isArray(data[key])) {
+                            data[key].push(value);
+                        } else {
+                            data[key] = [data[key], value];
+                        }
+                    } else {
+                        data[key] = value;
+                    }
+                }
+                
+                // Also save radio buttons that might not be in FormData if not selected
+                const radioButtons = form.querySelectorAll('input[type="radio"]');
+                radioButtons.forEach(function(radio) {
+                    if (radio.checked) {
+                        data[radio.name] = radio.value;
+                    }
+                });
+                
+                sessionStorage.setItem('form_' + FORM_ID, JSON.stringify(data));
+            }
+
+            function restoreFormData() {
+                const stored = sessionStorage.getItem('form_' + FORM_ID);
+                if (!stored) return;
+                
+                try {
+                    const data = JSON.parse(stored);
+                    const form = document.getElementById(FORM_ID);
+                    if (!form) return;
+                    
+                    // Restore text, email, number, date, select values
+                    for (const key in data) {
+                        const element = form.querySelector('[name="' + key + '"]');
+                        if (!element) continue;
+                        
+                        if (element.type === 'radio') {
+                            if (element.value === data[key]) {
+                                element.checked = true;
+                            }
+                        } else if (element.type === 'checkbox') {
+                            if (Array.isArray(data[key])) {
+                                element.checked = data[key].includes(element.value);
+                            } else {
+                                element.checked = data[key] === element.value;
+                            }
+                        } else {
+                            element.value = data[key];
+                        }
+                    }
+                } catch (e) {
+                    console.error('Error restoring form data:', e);
+                }
+            }
+
+            function submitForm() {
+                // Save final data
+                saveFormData();
+                // Redirect to confirmation page
+                window.location.href = FORM_ID + '_Confirmation.html';
+            }
+        </script>
+    `;
+
+    return html;
 }
 
 // Main form builder - routes to single/multi
@@ -266,6 +422,7 @@ function buildForm(schema) {
 // Generate full form page HTML
 function generateFormPage(formId, schema) {
     const formContent = buildForm(schema);
+    const isMultiPage = schema.type === 'multi';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -287,6 +444,25 @@ function generateFormPage(formId, schema) {
         }
         a:hover {
             text-decoration: underline;
+        }
+        /* Pagination styles */
+        #pagination-controls {
+            position: sticky;
+            top: 0;
+            background-color: #f8f9fa;
+            z-index: 100;
+            border-bottom: 1px solid #dee2e6;
+        }
+        #pagination-controls button:disabled {
+            background-color: #ccc !important;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        #pagination-controls button:not(:disabled):hover {
+            opacity: 0.9;
+        }
+        .form-page {
+            padding: 10px 0;
         }
     </style>
 </head>
